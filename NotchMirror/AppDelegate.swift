@@ -197,14 +197,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // The Mac goes to sleep, or the screen is locked.
+        // The Mac goes to sleep, another user takes over, the screen is
+        // locked or the screen saver starts: nobody sees the mirror then.
         let workspace = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+                     NSWorkspace.sessionDidResignActiveNotification] {
             workspace.addObserver(self, selector: #selector(closeForSystemEvent), name: name, object: nil)
         }
-        DistributedNotificationCenter.default().addObserver(
-            self, selector: #selector(closeForSystemEvent),
-            name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        for name in ["com.apple.screenIsLocked", "com.apple.screensaver.didstart"] {
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(closeForSystemEvent),
+                name: Notification.Name(name), object: nil)
+        }
 
         // A display was connected, removed or rearranged: close, and move
         // the click area to where the notch is now.
